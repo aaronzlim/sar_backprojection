@@ -10,11 +10,15 @@
 %   PLOT_SAR_IMAGE(SAR_IMAGE,x,y)
 %   PLOT_SAR_IMAGE(...,Name=Value) specifies optional name/value
 %   arguments:
-%       Title    - Figure title, specified as a string. Defaults to 
-%                  "SAR Image".
-%       Clim     - Two-element vector specifying color limits in dB.
-%                  Defaults to [-45 0].
-%       Colormap - Colormap name, specified as a string. Defaults to gray.
+%       Title       - Figure title, specified as a string. Defaults to 
+%                     "SAR Image".
+%       Xlabel      - Optional label for x-axis.
+%       Ylabel      - Optional label for y-axis.
+%       Clim        - Two-element vector specifying color limits in dB.
+%                     Defaults to [-45 0].
+%       Colormap    - Colormap name, specified as a string. Defaults to gray.
+%       FigureColor - Figure color. Defaults to white.
+%       Theme       - Figure theme. Defaults to light if supported.
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function plot_sar_image(sar_image, x, y, opts)
@@ -28,6 +32,8 @@ function plot_sar_image(sar_image, x, y, opts)
         opts.Ylabel (1,1) string = ""
         opts.Clim (1,2) {mustBeNumeric} = [-45 0]
         opts.Colormap (1,1) string = "gray"
+        opts.FigureColor (1,1) string = "white"
+        opts.Theme (1,1) string = "light"
     end
 
     if isempty(x)
@@ -37,7 +43,7 @@ function plot_sar_image(sar_image, x, y, opts)
         y = 0 : size(sar_image,1)-1;
     end
 
-    figure('color', 'white');
+    figure('color', opts.FigureColor);
     imagesc(x, y, 20 * log10(abs(sar_image) / max(abs(sar_image(:)))));
     clim(opts.Clim);
     title(opts.Title);
@@ -47,7 +53,7 @@ function plot_sar_image(sar_image, x, y, opts)
     colorbar;
     axis image;
     try
-        theme('light');
+        theme(opts.Theme);
     catch
         % If not supported, do nothing
     end
