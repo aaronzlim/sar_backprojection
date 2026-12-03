@@ -8,7 +8,7 @@
 %
 %   PLOT_SAR_IMAGE(SAR_IMAGE)
 %   PLOT_SAR_IMAGE(SAR_IMAGE,x,y)
-%   PLOT_SAR_IMAGE(...,Name=Value) specifies optional name/value
+%   PLOT_SAR_IMAGE(...,Name,Value) specifies optional name/value
 %   arguments:
 %       Title       - Figure title, specified as a string. Defaults to 
 %                     "SAR Image".
