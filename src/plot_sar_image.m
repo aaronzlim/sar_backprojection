@@ -4,10 +4,11 @@
 % Johns Hopkins University
 % 2026-12-02
 %
-%   PLOT_SAR_IMAGE(SAR_IMAGE) displays the normalized log-magnitude SAR
-%   image in decibels.
+%   Displays the normalized log-magnitude SAR image in decibels.
 %
-%   PLOT_SAR_IMAGE(SAR_IMAGE,Name=Value) specifies optional name/value
+%   PLOT_SAR_IMAGE(SAR_IMAGE)
+%   PLOT_SAR_IMAGE(SAR_IMAGE,x,y)
+%   PLOT_SAR_IMAGE(...,Name=Value) specifies optional name/value
 %   arguments:
 %       Title    - Figure title, specified as a string. Defaults to 
 %                  "SAR Image".
@@ -16,21 +17,39 @@
 %       Colormap - Colormap name, specified as a string. Defaults to gray.
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-function plot_sar_image(sar_image, opts)
+function plot_sar_image(sar_image, x, y, opts)
 
     arguments
         sar_image {mustBeMatrix,mustBeNumeric}
+        x {mustBeNumeric} = []
+        y {mustBeNumeric} = []
         opts.Title (1,1) string = "SAR Image"
+        opts.Xlabel (1,1) string = ""
+        opts.Ylabel (1,1) string = ""
         opts.Clim (1,2) {mustBeNumeric} = [-45 0]
         opts.Colormap (1,1) string = "gray"
     end
 
+    if isempty(x)
+        x = 0 : size(sar_image,2)-1;
+    end
+    if isempty(y)
+        y = 0 : size(sar_image,1)-1;
+    end
+
     figure('color', 'white');
-    imagesc(20 * log10(abs(sar_image) / max(abs(sar_image(:)))));
-    colormap(opts.Colormap);
+    imagesc(x, y, 20 * log10(abs(sar_image) / max(abs(sar_image(:)))));
     clim(opts.Clim);
+    title(opts.Title);
+    xlabel(opts.Xlabel);
+    ylabel(opts.Ylabel);
+    colormap(opts.Colormap);
     colorbar;
     axis image;
-    title(opts.Title);
+    try
+        theme('light');
+    catch
+        % If not supported, do nothing
+    end
 
 end
