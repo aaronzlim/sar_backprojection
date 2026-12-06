@@ -51,6 +51,7 @@ function plot_sar_image(sar_image, x, y, opts)
     ylabel(opts.Ylabel);
     colormap(opts.Colormap);
     colorbar;
+    % axis xy;
     axis image;
     try
         theme(opts.Theme);
