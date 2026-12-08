@@ -24,7 +24,7 @@
 function plot_sar_image(sar_image, x, y, opts)
 
     arguments
-        sar_image {mustBeMatrix,mustBeNumeric}
+        sar_image {mustBeNumeric}
         x {mustBeNumeric} = []
         y {mustBeNumeric} = []
         opts.Title (1,1) string = "SAR Image"
@@ -45,7 +45,7 @@ function plot_sar_image(sar_image, x, y, opts)
 
     figure('color', opts.FigureColor);
     imagesc(x, y, 20 * log10(abs(sar_image) / max(abs(sar_image(:)))));
-    clim(opts.Clim);
+    caxis(opts.Clim);
     title(opts.Title);
     xlabel(opts.Xlabel);
     ylabel(opts.Ylabel);

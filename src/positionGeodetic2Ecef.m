@@ -9,13 +9,13 @@ function position_ecef = positionGeodetic2Ecef(position_lla)
     % - position_ecef:
     %   - (3, :) double.
     %   - The set of three-dimensional position vectors in ECEF coordinates.
-    arguments(Input)
+    arguments
         position_lla(3, :) double
     end
 
-    arguments(Output)
-        position_ecef(3, :)
-    end
+    %arguments(Output)
+    %    position_ecef(3, :)
+   % end
 
     latitude  = deg2rad(position_lla(1, :));
     longitude = deg2rad(position_lla(2, :));

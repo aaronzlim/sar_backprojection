@@ -9,13 +9,13 @@ function position_lla = positionEcef2Geodetic(position_ecef)
     % - position_lla:
     %   - (3 , :) double.
     %   - The set of three-dimensional position vectors in geodetic coordinates.
-    arguments(Input)
+    arguments
         position_ecef(3, :) double
     end
     
-    arguments(Output)
-        position_lla(3, :) double
-    end
+    %arguments(Output)
+    %    position_lla(3, :) double
+    %end
 
     x = position_ecef(1, :);
     y = position_ecef(2, :);
