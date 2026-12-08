@@ -39,7 +39,9 @@ end
 ph_reader = open_ph_reader(char(cphd_file));
 meta = ph_reader.get_meta();
 Na_full = meta.Data.Channel.NumVectors;
-pulses = 1:20:Na_full;%1:50:Na_full; % DEBUG
+pulses = 1:5:Na_full; % DEBUG
+% pulses = 1:50:Na_full;
+% pulses = 1:506;
 [cphd, pvp] = ph_reader.read_cphd(pulses,rcells,chan);
 ph_reader.close();
 cphd = double(cphd);
@@ -83,7 +85,8 @@ lon = deg2rad(center_lla(2));
 
 % [3 x 1]
 u_east  = [-sin(lon)         ;  cos(lon)         ; 0       ];
-u_north = [-sin(lat)*cos(lon); -sin(lat)*sin(lon); cos(lat)];
+u_north = [-sin(lat)*cos(lon); -sin(lon)*sin(lat); cos(lat)];
+u_up    = [ cos(lat)*cos(lon);  sin(lon)*cos(lat); sin(lat)];
 
 % [Ng x Ng]
 x_vec = (-Ng/2 : Ng/2 - 1) * dp;
@@ -138,4 +141,13 @@ end
 sar_image = reshape(img_accum, Ng, Ng);
 
 %% Plot the image
-plot_sar_image(rot90(sar_image,0));
+
+img_mag_db = 20*log10(abs(sar_image)./max(abs(sar_image(:))) + eps);
+contrast_limits = contrast_stretch(img_mag_db, 'stdlow', .5, 'stdhigh', 6);
+
+plot_sar_image(...
+    sar_image, ...
+    'xlabel', 'Cross Range Bin', ...
+    'ylabel', 'Range Bin', ...
+    'clim', contrast_limits ...
+);
