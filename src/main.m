@@ -8,59 +8,38 @@ addpath(genpath(parentDir));
 % Define the path to the data file
 cphd_file = fullfile(parentDir, "data", "2023-11-19-15-11-27_UMBRA-04_CPHD.cphd");
 
-% Define the azimuth and range samples to read
-Nr = 'all'; % int or all
-% Na = 512;   % int or all
+% Define the samples to read.
+% The full matrix is [26243 x 25282]
+rcells = 'all'; % range or 'all'
+pulses = 'all'; % range or 'all'
 chan = 1;
 
-% Define the target center location (empty defaults to original scene
-% center). [lat (deg), lon (deg), height (m HAE)]
+% Target center location (empty defaults to original scene center). 
+% [lat (deg), lon (deg), height (m HAE)]
 target_lla = [40.1177206, -82.7137536, 322.1016]; 
 % target_lla = [40.1172344, -82.7026038, 322.7112];
 
 % Define the ground plane grid size
-Ng = 1024;
+Ng = 512;
 dp = 0.25; % pixel spacing in meters
 
 %% Read data from the CPHD file
-
-if isnumeric(Nr)
-    rcells = 1:Nr;
-else
-    rcells = 'all';
-end
-
-% if isnumeric(Na)
-%     pulses = 1:Na;
-% else
-%     pulses = 'all';
-% end
-
+fprintf('Reading CPHD file %s\n', cphd_file);
 ph_reader = open_ph_reader(char(cphd_file));
 meta = ph_reader.get_meta();
-Na_full = meta.Data.Channel.NumVectors;
-pulses = 1:5:Na_full; % DEBUG
-% pulses = 1:50:Na_full;
-% pulses = 1:506;
 [cphd, pvp] = ph_reader.read_cphd(pulses,rcells,chan);
 ph_reader.close();
 cphd = double(cphd);
 
-% ensure the sizes are integers
+% Get number of range cells and pulses read
 [Nr,Na] = size(cphd);
 
-%% Define constants and read parameters from cphd file
+%% Define constants
 c = 299792458.0;
-fc = meta.TxRcv.RcvParameters.FreqCenter;
-fs = meta.TxRcv.RcvParameters.SampleRate;
-lambda = c / fc;
 
 % Get reference information
-arp_pos = 0.5 * (pvp.TxPos.' + pvp.RcvPos.'); % [3 x Na] aircraft reference point
-
 tx_pos = pvp.TxPos.';
 rx_pos = pvp.RcvPos.';
-
 srp_pos = pvp.SRPPos.';                       % [3 x Na] scene reference point
 
 fx0 = pvp.SC0.';
@@ -90,7 +69,6 @@ u_up    = [ cos(lat)*cos(lon);  sin(lon)*cos(lat); sin(lat)];
 
 % [Ng x Ng]
 x_vec = (-Ng/2 : Ng/2 - 1) * dp;
-% y_vec = (-Ng/2 : Ng/2 - 1) * dp;
 y_vec = (Ng/2 : -1 : -Ng/2 + 1) * dp;
 [xg, yg] = meshgrid(x_vec, y_vec);
 
@@ -106,48 +84,44 @@ nfft = 2^nextpow2(Nr * upsample_factor);
 % Window used prior to taking an IFFT
 win = hamming(Nr);
 
-% image accumulation result
-img_accum = complex(zeros(1,num_pixels));
-
-% iterate over each pulse
-for p = 1:Na
-    % Move to the range compressed (time) domain
-    pulse_win = cphd(:,p) .* win;
-    rc_pulse = fftshift(ifft(pulse_win, nfft));
-
-    % create the slant range axis
-    dR_bin = c / (2 * nfft * fxss(p));
-    R_axis = (-nfft/2 : (nfft/2 - 1)) * dR_bin;
-
-    % Compute the differential slant range from SRP to every ground pixel
-    R_tx_pix  = sqrt(sum((pixel_ecef - tx_pos(:, p)).^2, 1));
-    R_rx_pix = sqrt(sum((pixel_ecef - rx_pos(:, p)).^2, 1));
-    R_tx_srp  = norm(srp_pos(:, p) - tx_pos(:, p));
-    R_rx_srp = norm(srp_pos(:, p) - rx_pos(:, p));
-    
-    dR = 0.5 * ((R_tx_pix + R_rx_pix) - (R_tx_srp + R_rx_srp));
-
-    % Interpolate the range compressed pulse
-    dR_interp = interp1(R_axis, rc_pulse, dR, 'linear', 0);
-
-    % Apply phase correction using the differential slant range
-    dt = 2 * dR / c;
-    phase_corr = exp(-sgn*2j*pi*fx0(p).*dt);
-
-    % coherent accumulation
-    img_accum = img_accum + (dR_interp .* phase_corr);
+fprintf('Starting backprojection on %d pulses...\n', Na);
+fprintf('canUseParallelPool = %d\n', canUseParallelPool);
+tic
+sar_image = backprojection(...
+    cphd, fx0, fxss, pixel_ecef, srp_pos, tx_pos, rx_pos, sgn, ...
+    "Window", win, "Nfft", nfft, "SpeedOfLight", c ...
+);
+proc_time = toc;
+if proc_time > 3600
+    proc_time = proc_time / 3600;
+    units = 'hrs';
+elseif proc_time > 60
+    proc_time = proc_time / 60;
+    units = 'min';
+else
+    units = 's';
 end
 
-sar_image = reshape(img_accum, Ng, Ng);
+fprintf('Finished backprojection in %0.2f %s.\n', round(toc), units);
 
 %% Plot the image
 
+fprintf('Generating image...\n')
+
 img_mag_db = 20*log10(abs(sar_image)./max(abs(sar_image(:))) + eps);
-contrast_limits = contrast_stretch(img_mag_db, 'stdlow', .5, 'stdhigh', 6);
+contrast_limits = contrast_stretch(img_mag_db, 'stdlow', .5, 'stdhigh', 5);
 
 plot_sar_image(...
     sar_image, ...
+    'title', sprintf('[%dmx%dm] LLA: (%f deg, %f deg, %f m HAE)', dp*Ng, dp*Ng, target_lla(1), target_lla(2), target_lla(3)), ...
     'xlabel', 'Cross Range Bin', ...
     'ylabel', 'Range Bin', ...
     'clim', contrast_limits ...
 );
+
+%% Save the image to a file in the images folder
+dt = datetime;
+save_name = sprintf("sar_image_%d-%d-%d_%d-%d-%d.png", dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, round(dt.Second));
+set(gcf, 'WindowState', 'maximized');
+exportgraphics(gcf, fullfile(parentDir, "images", save_name));
+set(gcf, 'WindowState', 'normal');

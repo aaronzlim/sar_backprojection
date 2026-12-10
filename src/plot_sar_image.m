@@ -50,8 +50,8 @@ function plot_sar_image(sar_image, x, y, opts)
     xlabel(opts.Xlabel);
     ylabel(opts.Ylabel);
     colormap(opts.Colormap);
-    colorbar;
-    % axis xy;
+    cbar = colorbar;
+    cbar.Label.String = ("Magnitude (dB)");
     axis image;
     try
         theme(opts.Theme);
